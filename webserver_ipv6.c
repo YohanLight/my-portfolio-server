@@ -101,15 +101,32 @@ int main(void)
 
         printf("Client connected!\n");
 
-        char sendbuf[] = "HTTP/1.1 200 OK\r\n"
-                         "Content-Type: text/html\r\n"
-                         "Connection: close\r\n\r\n"
-                         "<html><body><h1>Hello World from Arjun's Windows PC (IPv6)!</h1></body></html>";
+        FILE *f = fopen("Full stack Developer .pdf", "rb");
+        if (f == NULL) {
+            char not_found[] = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n";
+            send(ClientSocket, not_found, (int)strlen(not_found), 0);
+        } else {
+            // Get file size
+            fseek(f, 0, SEEK_END);
+            long fsize = ftell(f);
+            fseek(f, 0, SEEK_SET);
 
-        // Send the response
-        iResult = send( ClientSocket, sendbuf, (int)strlen(sendbuf), 0 );
-        if (iResult == SOCKET_ERROR) {
-            printf("send failed with error: %d\n", WSAGetLastError());
+            // Allocate memory
+            char *file_content = (char *)malloc(fsize);
+            if (file_content) {
+                fread(file_content, 1, fsize, f);
+
+                // Send Header
+                char header[256];
+                sprintf(header, "HTTP/1.1 200 OK\r\nContent-Type: application/pdf\r\nContent-Length: %ld\r\nConnection: close\r\n\r\n", fsize);
+                send(ClientSocket, header, (int)strlen(header), 0);
+
+                // Send Body
+                send(ClientSocket, file_content, (int)fsize, 0);
+                
+                free(file_content);
+            }
+            fclose(f);
         }
         
         // Shutdown the connection
